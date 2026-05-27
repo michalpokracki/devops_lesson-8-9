@@ -1,0 +1,11 @@
+project             = "lesson89"
+aws_region          = "eu-central-1"
+
+# MUSI być unikalne w całym AWS — zmień nazwę!
+tf_state_bucket     = "lesson89-tfstate-CHANGE-ME-12345"
+tf_state_lock_table = "lesson89-tf-locks"
+
+# Twoje repo na GitHubie — Argo CD będzie z niego ściągał chart django-app
+git_repo_url        = "https://github.com/<USER>/<REPO>.git"
+git_repo_branch     = "lesson-8-9"
+chart_path          = "charts/django-app"

@@ -1,0 +1,97 @@
+controller:
+  # Zasoby controllerowe
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1024Mi"
+    limits:
+      cpu: "2000m"
+      memory: "2048Mi"
+
+  # Service typu LoadBalancer — do łatwego dostępu z zewnątrz (NLB)
+  serviceType: LoadBalancer
+  servicePort: 80
+  targetPort: 8080
+
+  # Dodatkowe pluginy
+  installPlugins:
+    - kubernetes:4280.vd919fa_528c7e
+    - workflow-aggregator:600.vb_57cdd26fdd7
+    - git:5.4.0
+    - configuration-as-code:1850.va_a_8c31d3158b_
+    - job-dsl:1.87
+    - pipeline-stage-view:2.34
+    - credentials-binding:687.v619cb_15e923f
+    - ssh-agent:367.vb_502b_8a_2b_484
+    - github:1.39.0
+
+  # JCasC — Job DSL tworzy pipeline z naszego repo
+  JCasC:
+    defaultConfig: true
+    configScripts:
+      welcome-message: |
+        jenkins:
+          systemMessage: "Lesson 8-9: Jenkins zainstalowany przez Terraform+Helm. Pipeline buduje Django -> ECR -> Argo CD."
+
+      ecr-env: |
+        jenkins:
+          globalNodeProperties:
+            - envVars:
+                env:
+                  - key: "ECR_REPOSITORY_URL"
+                    value: "${ecr_repository_url}"
+                  - key: "AWS_REGION"
+                    value: "${aws_region}"
+
+      seed-job: |
+        jobs:
+          - script: >
+              pipelineJob('django-app-pipeline') {
+                definition {
+                  cpsScm {
+                    scm {
+                      git {
+                        remote {
+                          url('https://github.com/CHANGE-ME/CHANGE-ME.git')
+                          credentials('github-creds')
+                        }
+                        branch('*/lesson-8-9')
+                      }
+                    }
+                    scriptPath('Jenkinsfile')
+                    lightweight(true)
+                  }
+                }
+              }
+
+  # Kubernetes Cloud — agentom każemy używać naszego SA z IRSA
+  additionalExistingSecrets: []
+
+agent:
+  enabled: true
+  # Domyślny obraz agenta (inbound-agent) — kontener Kaniko dodajemy dynamicznie w Jenkinsfile.
+  image:
+    repository: jenkins/inbound-agent
+    tag: latest
+  podName: jenkins-agent
+  serviceAccount: ${agent_sa_name}
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1024Mi"
+
+persistence:
+  enabled: true
+  storageClass: "gp2"
+  size: 8Gi
+
+rbac:
+  create: true
+  readSecrets: true
+
+serviceAccount:
+  create: true
+  name: jenkins

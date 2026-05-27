@@ -1,0 +1,19 @@
+# Publiczne repo nie wymaga autoryzacji, ale Argo CD i tak warto poinformować
+# o repo (zwłaszcza gdy później dodasz private). Dla publicznych repo wystarczy
+# sam Application — ale poniżej zostawiam template "na wszelki wypadek".
+{{- if .Values.privateRepo }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: django-app-repo
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  type: git
+  url: {{ .Values.repoURL }}
+  {{- if .Values.repoUsername }}
+  username: {{ .Values.repoUsername }}
+  password: {{ .Values.repoPassword }}
+  {{- end }}
+{{- end }}
